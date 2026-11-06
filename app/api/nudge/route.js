@@ -9,18 +9,34 @@ import {
   THREAD_SCHEMA,
 } from "@/lib/ai/prompts";
 import { normalizeVisual } from "@/lib/visuals";
+import { authEnabled } from "@/lib/supabase/config";
+import { createSupabaseServer } from "@/lib/supabase/server";
 
-// Best-effort per-IP daily cap so one visitor can't drain the shared free
-// quota. It lives in memory, so it resets on redeploy and isn't shared across
-// serverless instances; a proper per-account limit comes with sign-in.
-const DAILY_LIMIT = Number(process.env.NUDGE_DAILY_LIMIT) || 60;
-const usage = new Map();
+// Nudges per person per day.
+const DAILY_LIMIT = Number(process.env.NUDGE_DAILY_LIMIT) || 50;
 
-function overLimit(ip) {
+// With accounts on: must be signed in, and each account has a daily
+// allowance counted in the database. Returns an error code or null.
+async function checkAccount() {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) return "auth";
+  const { data: allowed, error } = await supabase.rpc("use_nudge", { daily_limit: DAILY_LIMIT });
+  if (error) {
+    console.error("[nudge] usage check failed:", error.message);
+    return "config";
+  }
+  return allowed ? null : "limit";
+}
+
+// Local mode (no Supabase yet): a best-effort per-IP cap kept in memory.
+const ipUsage = new Map();
+
+function overIpLimit(ip) {
   const today = new Date().toISOString().slice(0, 10);
-  const entry = usage.get(ip);
+  const entry = ipUsage.get(ip);
   if (!entry || entry.day !== today) {
-    usage.set(ip, { day: today, count: 1 });
+    ipUsage.set(ip, { day: today, count: 1 });
     return false;
   }
   entry.count += 1;
@@ -56,8 +72,13 @@ export async function POST(request) {
   const kind = KINDS.has(body.kind) ? body.kind : null;
   if (!kind) return fail("bad_request", 400);
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (overLimit(ip)) return fail("limit", 429);
+  if (authEnabled) {
+    const problem = await checkAccount();
+    if (problem) return fail(problem, problem === "auth" ? 401 : problem === "limit" ? 429 : 500);
+  } else {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+    if (overIpLimit(ip)) return fail("limit", 429);
+  }
 
   const system = systemPrompt({
     subject: SUBJECTS.has(body.subject) ? body.subject : "universal",
@@ -119,7 +140,8 @@ export async function POST(request) {
     return Response.json({ reply, visual });
   } catch (err) {
     if (err instanceof AIError) {
-      if (err.kind === "limit") return fail("limit", 429);
+      // The shared free AI quota ran out (not this person's allowance).
+      if (err.kind === "limit") return fail("quota", 429);
       console.error("[nudge]", err.message);
       return fail(err.kind === "config" ? "config" : "busy", err.kind === "config" ? 500 : 503);
     }

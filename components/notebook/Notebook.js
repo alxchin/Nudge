@@ -1,36 +1,67 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Sidebar from "./Sidebar";
 import NoteEditor from "./NoteEditor";
-import { createNote, loadNotes, saveNotes, loadActiveId, saveActiveId } from "@/lib/notes";
+import { createNote, loadActiveId, saveActiveId } from "@/lib/notes";
 import styles from "./Notebook.module.css";
 
-// Rendered client-only (see NotebookClient), so reading storage in the
-// initial state is safe.
-function initialState() {
-  const notes = loadNotes();
-  const saved = loadActiveId();
-  const activeId = notes.some((n) => n.id === saved) ? saved : notes[0].id;
-  return { notes, activeId };
-}
-
-export default function Notebook() {
-  const [{ notes, activeId }, setState] = useState(initialState);
+export default function Notebook({ initialNotes, store, account }) {
+  const [{ notes, activeId }, setState] = useState(() => {
+    const saved = loadActiveId();
+    const activeId = initialNotes.some((n) => n.id === saved) ? saved : initialNotes[0].id;
+    return { notes: initialNotes, activeId };
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [saveState, setSaveState] = useState("saved");
 
   const active = notes.find((n) => n.id === activeId) ?? notes[0];
+  const aiAllowed = !account.enabled || Boolean(account.user);
 
   // Next.js keeps this page alive (hidden) when you navigate away. Close the
   // sidebar as it hides, so coming back never shows it still open.
   useLayoutEffect(() => () => setSidebarOpen(false), []);
 
-  // Debounced write to storage after any change.
+  // ---------- Saving ----------
+  // Each save sends only what changed since the last successful save. Saves
+  // run one at a time so they can't land out of order.
+  const lastSaved = useRef(null);
+  const latestNotes = useRef(notes);
+  const queue = useRef(Promise.resolve());
+
+  const flush = useCallback(() => {
+    queue.current = queue.current.then(async () => {
+      const current = latestNotes.current;
+      const saved = lastSaved.current ?? new Map();
+      const changed = current.filter((n) => saved.get(n.id) !== n);
+      const ids = new Set(current.map((n) => n.id));
+      const removed = [...saved.keys()].filter((id) => !ids.has(id));
+      if (!changed.length && !removed.length) {
+        setSaveState("saved");
+        return;
+      }
+      const ok = await store.save(current, { changed, removed });
+      if (ok) lastSaved.current = new Map(current.map((n) => [n.id, n]));
+      setSaveState(ok ? "saved" : "error");
+    });
+  }, [store]);
+
   useEffect(() => {
-    const t = setTimeout(() => setSaveState(saveNotes(notes) ? "saved" : "error"), 400);
+    lastSaved.current = new Map(initialNotes.map((n) => [n.id, n]));
+  }, [initialNotes]);
+
+  useEffect(() => {
+    latestNotes.current = notes;
+    const t = setTimeout(flush, store.kind === "cloud" ? 700 : 300);
     return () => clearTimeout(t);
-  }, [notes]);
+  }, [notes, flush, store]);
+
+  // Don't lose the last few keystrokes when the tab is closed or hidden.
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [flush]);
 
   useEffect(() => {
     saveActiveId(active.id);
@@ -107,6 +138,7 @@ export default function Notebook() {
         notes={notes}
         activeId={active.id}
         saveState={saveState}
+        account={account}
         onClose={() => setSidebarOpen(false)}
         onSelect={selectNote}
         onCreate={addNote}
@@ -114,7 +146,13 @@ export default function Notebook() {
       />
 
       <main className={styles.page}>
-        <NoteEditor key={active.id} note={active} onChange={(patch) => updateNote(active.id, patch)} />
+        <NoteEditor
+          key={active.id}
+          note={active}
+          onChange={(patch) => updateNote(active.id, patch)}
+          aiAllowed={aiAllowed}
+          onSignIn={account.signIn}
+        />
       </main>
     </div>
   );

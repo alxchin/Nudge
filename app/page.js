@@ -112,8 +112,9 @@ export default function Home() {
         <section id="pricing" className={styles.section}>
           <h2 className={styles.sectionTitle}>Free.</h2>
           <p className={styles.sectionLead}>
-            Sign in and start writing, with a daily allowance of nudges on the house. Bringing your own
-            AI for unlimited use is coming soon.
+            Start writing right away. Sign in with Google to get nudges, with a daily allowance on the
+            house, and your notes follow you to any device. Bringing your own AI for unlimited use is
+            coming soon.
           </p>
           <Link href="/write" className={styles.button}>Start writing</Link>
         </section>

@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import Dropdown from "./Dropdown";
 import CommentRail from "./CommentRail";
+import { GoogleIcon } from "./Sidebar";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { VisualNode } from "./VisualNode";
 import {
@@ -19,7 +20,7 @@ import {
   insertVisualAfter,
 } from "./extensions";
 import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, isEmptyDoc } from "@/lib/notes";
-import { askNudge } from "@/lib/nudgeApi";
+import { askNudge, nudgeMessage } from "@/lib/nudgeApi";
 import styles from "./NoteEditor.module.css";
 
 const BookIcon = (
@@ -48,12 +49,22 @@ const QUICK_ACTIONS = [
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-export default function NoteEditor({ note, onChange }) {
+export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn }) {
   const titleRef = useRef(null);
   const [pending, setPending] = useState([]);
   const [busyIds, setBusyIds] = useState(() => new Set());
   const [activeId, setActiveId] = useState(null);
+  // { text, signIn? } — a toast; sign-in prompts stay until dismissed.
   const [notice, setNotice] = useState(null);
+
+  function promptSignIn() {
+    setNotice({ text: nudgeMessage("auth"), signIn: true });
+  }
+
+  function showError(err) {
+    if (err.code === "auth") promptSignIn();
+    else setNotice({ text: err.message });
+  }
 
   // The editor is created once, so its callbacks read the latest values here.
   const latest = useRef(null);
@@ -97,6 +108,7 @@ export default function NoteEditor({ note, onChange }) {
   async function readLine({ text, pos }) {
     const line = text.trim();
     if (!editor || (line.length < MIN_LINE && !line.endsWith("?"))) return;
+    if (!aiAllowed) return promptSignIn();
     const block = editor.state.doc.nodeAt(pos);
     if (block && blockHasNudge(block) && !line.endsWith("?")) return;
     if (pending.some((p) => p.text === text)) return;
@@ -116,7 +128,7 @@ export default function NoteEditor({ note, onChange }) {
       if (at === null) return;
       addComment(at, res.quote, { text: res.comment, visual: res.visual });
     } catch (err) {
-      setNotice(err.message);
+      showError(err);
     } finally {
       setPending((p) => p.filter((x) => x.key !== key));
     }
@@ -135,6 +147,7 @@ export default function NoteEditor({ note, onChange }) {
   // Quick actions on selected text (Hint, Complexity, Edge cases, Visualize).
   async function runAction(action) {
     if (!editor) return;
+    if (!aiAllowed) return promptSignIn();
     const { from, to, $from } = editor.state.selection;
     const selection = editor.state.doc.textBetween(from, to, " ").trim();
     if (!selection) return;
@@ -159,19 +172,20 @@ export default function NoteEditor({ note, onChange }) {
       if (at === null) return;
       addComment(at, quote, { text: res.comment, visual: res.visual }, QUICK_ACTIONS.find((a) => a.id === action)?.label);
     } catch (err) {
-      setNotice(err.message);
+      showError(err);
     } finally {
       setPending((p) => p.filter((x) => x.key !== key));
     }
   }
 
   function addVisualToNote(id, visual) {
-    if (editor && insertVisualAfter(editor, id, visual)) setNotice("Added to your note.");
+    if (editor && insertVisualAfter(editor, id, visual)) setNotice({ text: "Added to your note." });
   }
 
   async function askThread(id, kind, userText) {
     const comment = comments.find((c) => c.id === id);
     if (!comment || busyIds.has(id)) return;
+    if (!aiAllowed) return promptSignIn();
     const message = { role: "user", text: userText };
     const thread = [...comment.thread, message];
 
@@ -189,7 +203,7 @@ export default function NoteEditor({ note, onChange }) {
       });
       onChange(patchThread({ role: "nudge", text: res.reply ?? "", ...(res.visual ? { visual: res.visual } : {}) }));
     } catch (err) {
-      setNotice(err.message);
+      showError(err);
     } finally {
       setBusyIds((s) => {
         const next = new Set(s);
@@ -218,7 +232,7 @@ export default function NoteEditor({ note, onChange }) {
   }, [note.title]);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || notice.signIn) return;
     const t = setTimeout(() => setNotice(null), 5000);
     return () => clearTimeout(t);
   }, [notice]);
@@ -320,8 +334,19 @@ export default function NoteEditor({ note, onChange }) {
       />
 
       {notice && (
-        <div className={styles.toast} role="status">
-          {notice}
+        <div className={`${styles.toast} ${notice.signIn ? styles.toastAction : ""}`} role="status">
+          <span>{notice.text}</span>
+          {notice.signIn && onSignIn && (
+            <>
+              <button className={styles.toastSignIn} onClick={onSignIn}>
+                <GoogleIcon />
+                Sign in with Google
+              </button>
+              <button className={styles.toastClose} onClick={() => setNotice(null)} aria-label="Dismiss">
+                ×
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

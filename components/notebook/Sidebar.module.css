@@ -252,13 +252,92 @@
   text-align: left;
 }
 
-.account:hover {
+button.account:hover {
   background: var(--chip);
 }
 
 .saveOk {
   font-size: 12px;
+  line-height: 1.4;
   color: var(--muted);
+}
+
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color 0.15s ease;
+}
+
+.google:hover {
+  border-color: var(--muted);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 20px);
+  margin: -4px -10px 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  text-align: left;
+}
+
+.profile:hover {
+  background: var(--chip);
+}
+
+.avatar,
+.avatarFallback {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.avatarFallback {
+  display: grid;
+  place-items: center;
+  background: var(--chip);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.signOut {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.signOut:hover {
+  color: var(--ink);
 }
 
 .saveError {
