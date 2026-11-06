@@ -41,16 +41,24 @@ It draws diagrams / graphs / tables inline when a picture helps.
    markdown with KaTeX math + highlighted code in replies; "Add to note" inserts a
    visual block into the doc. Quick actions on selected text: Hint / Complexity /
    Edge cases / Visualize; "Visualize" on any comment thread.
-6. [ ] Accounts + cloud saving (Supabase), per-user daily limit
-7. [ ] Deploy to Vercel
+6. [x] Accounts + cloud saving: Google sign-in via Supabase Auth; signed-in notes in
+   Postgres with row-level security; guest notes stay in the browser and move into the
+   account on first sign-in; AI requires sign-in; per-account daily allowance counted by a
+   database function. Privacy page at /privacy.
+7. [x] README with screenshots
+8. [ ] Interview mode (timer / time box), redesigned LeetCode template, subject switch fix
+9. [ ] Small fixes: quiet lines still count toward the allowance; folders/tags; problem link
+10. [ ] Deploy to Vercel, then publish the Google OAuth app (needs homepage + privacy URL)
 
 ## Later / ideas
 
-- **End-of-session recap:** key insight, pattern used, mistakes made; save for review /
-  spaced repetition.
 - **Memory across notes** (opt-in).
 - **Folders** in the sidebar (e.g. Arrays, DP, Graphs).
 - **Bring your own AI:** "Connect with OpenRouter" (OAuth, user pays their own credits) and
   "paste your own AI provider API key". Note: consumer chatbot subscriptions can't be
   linked by third-party sites.
 - Pick a final name (Nudge is a placeholder).
+
+## Decided against (for now)
+
+- End-of-session recap, review list / spaced repetition, self-serve account deletion.

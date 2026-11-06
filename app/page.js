@@ -123,6 +123,7 @@ export default function Home() {
       <footer className={styles.footer}>
         <Logo />
         <span>Built for people who want to actually learn it.</span>
+        <Link href="/privacy" className={styles.footerLink}>Privacy</Link>
       </footer>
     </div>
   );

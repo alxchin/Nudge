@@ -209,6 +209,14 @@
   color: var(--muted);
 }
 
+.footerLink {
+  color: var(--ink-2);
+}
+
+.footerLink:hover {
+  color: var(--ink);
+}
+
 .footer .logo {
   font-size: 18px;
   color: var(--ink);
