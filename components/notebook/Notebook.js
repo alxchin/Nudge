@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import Sidebar from "./Sidebar";
 import NoteEditor from "./NoteEditor";
 import { createNote, loadNotes, saveNotes, loadActiveId, saveActiveId } from "@/lib/notes";
@@ -21,6 +21,10 @@ export default function Notebook() {
   const [saveState, setSaveState] = useState("saved");
 
   const active = notes.find((n) => n.id === activeId) ?? notes[0];
+
+  // Next.js keeps this page alive (hidden) when you navigate away. Close the
+  // sidebar as it hides, so coming back never shows it still open.
+  useLayoutEffect(() => () => setSidebarOpen(false), []);
 
   // Debounced write to storage after any change.
   useEffect(() => {
@@ -45,11 +49,17 @@ export default function Notebook() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // `patch` is an object, or a function of the current note for updates that
+  // land after an async call (so they never overwrite newer edits).
   const updateNote = useCallback((id, patch) => {
     setSaveState("saving");
     setState((s) => ({
       ...s,
-      notes: s.notes.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)),
+      notes: s.notes.map((n) => {
+        if (n.id !== id) return n;
+        const changes = typeof patch === "function" ? patch(n) : patch;
+        return { ...n, ...changes, updatedAt: Date.now() };
+      }),
     }));
   }, []);
 
@@ -105,8 +115,6 @@ export default function Notebook() {
 
       <main className={styles.page}>
         <NoteEditor key={active.id} note={active} onChange={(patch) => updateNote(active.id, patch)} />
-        {/* Margin for Nudge's comments (step 3). */}
-        <aside className={styles.margin} aria-label="Nudge comments" />
       </main>
     </div>
   );

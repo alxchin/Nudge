@@ -1,11 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import Dropdown from "./Dropdown";
-import { SUBJECTS, STYLES, templateFor, isEmptyDoc } from "@/lib/notes";
+import CommentRail from "./CommentRail";
+import { NudgeMark, LineWatcher, findBlock, blockHasNudge, addNudgeMark, removeNudgeMark } from "./extensions";
+import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, isEmptyDoc } from "@/lib/notes";
+import { askNudge } from "@/lib/nudgeApi";
 import styles from "./NoteEditor.module.css";
 
 const BookIcon = (
@@ -22,8 +25,22 @@ const BulbIcon = (
   </svg>
 );
 
+// Lines shorter than this aren't worth a comment unless they're a question.
+const MIN_LINE = 6;
+
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
 export default function NoteEditor({ note, onChange }) {
   const titleRef = useRef(null);
+  const [pending, setPending] = useState([]);
+  const [busyIds, setBusyIds] = useState(() => new Set());
+  const [activeId, setActiveId] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  // The editor is created once, so its callbacks read the latest values here.
+  const latest = useRef(null);
+  const [onLine] = useState(() => (info) => latest.current?.readLine(info));
+  const comments = note.comments ?? [];
 
   const editor = useEditor({
     extensions: [
@@ -32,11 +49,13 @@ export default function NoteEditor({ note, onChange }) {
         link: { openOnClick: false, autolink: true },
       }),
       Placeholder.configure({
-        placeholder: ({ node }) =>
-          node.type.name === "heading"
-            ? "Heading"
-            : "Write your thinking… Nudge reads each line when you press Enter.",
+        placeholder: ({ editor, node }) => {
+          if (node.type.name === "heading") return "Heading";
+          return editor.isEmpty ? EMPTY_NOTE_TIPS.join("\n\n") : "Write…";
+        },
       }),
+      NudgeMark,
+      LineWatcher.configure({ onLine }),
     ],
     content: note.content ?? "",
     immediatelyRender: false,
@@ -46,6 +65,92 @@ export default function NoteEditor({ note, onChange }) {
     onUpdate: ({ editor }) => onChange({ content: editor.getJSON() }),
   });
 
+  function context() {
+    return {
+      title: note.title,
+      subject: note.subject,
+      style: note.style,
+      instruction: note.instruction,
+      doc: editor.getText({ blockSeparator: "\n" }),
+    };
+  }
+
+  async function readLine({ text, pos }) {
+    const line = text.trim();
+    if (!editor || (line.length < MIN_LINE && !line.endsWith("?"))) return;
+    const block = editor.state.doc.nodeAt(pos);
+    if (block && blockHasNudge(block) && !line.endsWith("?")) return;
+    if (pending.some((p) => p.text === text)) return;
+
+    const key = uid();
+    setPending((p) => [...p, { key, text, pos }]);
+    try {
+      const res = await askNudge({
+        kind: "line",
+        ...context(),
+        line: text,
+        comments: comments.map((c) => ({ quote: c.quote, text: c.thread[0]?.text })),
+      });
+      if (!res.comment || editor.isDestroyed) return;
+      // The doc may have changed while waiting; find the line again.
+      const at = findBlock(editor.state.doc, text, pos);
+      if (at === null) return;
+      const id = uid();
+      if (!addNudgeMark(editor, at, res.quote, id)) return;
+      onChange((n) => ({
+        comments: [
+          ...(n.comments ?? []),
+          { id, quote: res.quote, thread: [{ role: "nudge", text: res.comment }], createdAt: Date.now() },
+        ],
+      }));
+      setActiveId(id);
+    } catch (err) {
+      setNotice(err.message);
+    } finally {
+      setPending((p) => p.filter((x) => x.key !== key));
+    }
+  }
+
+  async function askThread(id, kind, userText) {
+    const comment = comments.find((c) => c.id === id);
+    if (!comment || busyIds.has(id)) return;
+    const message = { role: "user", text: userText };
+    const thread = [...comment.thread, message];
+
+    const patchThread = (extra) => (n) => ({
+      comments: (n.comments ?? []).map((c) => (c.id === id ? { ...c, thread: [...c.thread, extra] } : c)),
+    });
+
+    onChange(patchThread(message));
+    setBusyIds((s) => new Set(s).add(id));
+    try {
+      const res = await askNudge({
+        kind,
+        ...context(),
+        thread: thread.map((m, i) => ({ ...m, quote: i === 0 ? comment.quote : undefined })),
+      });
+      onChange(patchThread({ role: "nudge", text: res.reply }));
+    } catch (err) {
+      setNotice(err.message);
+    } finally {
+      setBusyIds((s) => {
+        const next = new Set(s);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  function resolve(id) {
+    if (editor) removeNudgeMark(editor, id);
+    onChange((n) => ({ comments: (n.comments ?? []).filter((c) => c.id !== id) }));
+    if (activeId === id) setActiveId(null);
+  }
+
+  useLayoutEffect(() => {
+    latest.current = { readLine };
+  });
+
   // Grow the title textarea with its content.
   useLayoutEffect(() => {
     const el = titleRef.current;
@@ -53,6 +158,12 @@ export default function NoteEditor({ note, onChange }) {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [note.title]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   function changeSubject(subject) {
     onChange({ subject });
@@ -71,42 +182,69 @@ export default function NoteEditor({ note, onChange }) {
     }
   }
 
+  // Clicking underlined words opens their comment.
+  function onBodyClick(e) {
+    const mark = e.target.closest?.("[data-nudge]");
+    setActiveId(mark ? mark.dataset.nudge : null);
+  }
+
   return (
-    <article className={styles.note}>
-      <div className={styles.toolbar}>
-        <Dropdown label="Subject" icon={BookIcon} value={note.subject} options={SUBJECTS} onChange={changeSubject} />
-        <Dropdown label="Style" icon={BulbIcon} value={note.style} options={STYLES} onChange={(style) => onChange({ style })} />
-      </div>
+    <div className={styles.layout}>
+      <article className={styles.note}>
+        <div className={styles.toolbar}>
+          <Dropdown label="Subject" icon={BookIcon} value={note.subject} options={SUBJECTS} onChange={changeSubject} />
+          <Dropdown label="Style" icon={BulbIcon} value={note.style} options={STYLES} onChange={(style) => onChange({ style })} />
+        </div>
 
-      <label className={styles.instruction}>
-        <span className={styles.instructionLabel}>
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M3 13l.6-2.6L10.8 3.2a1.4 1.4 0 0 1 2 2L5.6 12.4 3 13Z" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" />
-          </svg>
-          Tell Nudge
-        </span>
-        <input
-          className={styles.instructionInput}
-          value={note.instruction}
-          onChange={(e) => onChange({ instruction: e.target.value })}
-          placeholder="anything it should know, like “exam on Monday”"
-          maxLength={200}
+        <label className={styles.instruction}>
+          <span className={styles.instructionLabel}>
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M3 13l.6-2.6L10.8 3.2a1.4 1.4 0 0 1 2 2L5.6 12.4 3 13Z" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" />
+            </svg>
+            Tell Nudge
+          </span>
+          <input
+            className={styles.instructionInput}
+            value={note.instruction}
+            onChange={(e) => onChange({ instruction: e.target.value })}
+            placeholder="anything it should know, like “exam on Monday”"
+            maxLength={200}
+          />
+        </label>
+
+        <textarea
+          ref={titleRef}
+          className={styles.title}
+          value={note.title}
+          onChange={(e) => onChange({ title: e.target.value.replace(/\n/g, "") })}
+          onKeyDown={onTitleKey}
+          placeholder="Untitled"
+          rows={1}
+          autoFocus={!note.title && isEmptyDoc(note.content)}
+          aria-label="Note title"
         />
-      </label>
 
-      <textarea
-        ref={titleRef}
-        className={styles.title}
-        value={note.title}
-        onChange={(e) => onChange({ title: e.target.value.replace(/\n/g, "") })}
-        onKeyDown={onTitleKey}
-        placeholder="Untitled"
-        rows={1}
-        autoFocus={!note.title && isEmptyDoc(note.content)}
-        aria-label="Note title"
+        <EditorContent editor={editor} className={styles.body} onClick={onBodyClick} />
+      </article>
+
+      <CommentRail
+        editor={editor}
+        comments={comments}
+        pending={pending}
+        busyIds={busyIds}
+        activeId={activeId}
+        onActivate={setActiveId}
+        onReply={(id, text) => askThread(id, "reply", text)}
+        onHint={(id) => askThread(id, "hint", "Bigger hint, please.")}
+        onAnswer={(id) => askThread(id, "answer", "Show me the answer.")}
+        onResolve={resolve}
       />
 
-      <EditorContent editor={editor} className={styles.body} />
-    </article>
+      {notice && (
+        <div className={styles.toast} role="status">
+          {notice}
+        </div>
+      )}
+    </div>
   );
 }

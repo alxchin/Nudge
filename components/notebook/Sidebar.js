@@ -54,7 +54,7 @@ export default function Sidebar({ open, notes, activeId, saveState, onClose, onS
               <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
-          <Link href="/" className={styles.brand}>nudge.</Link>
+          <Link href="/" className={styles.brand} onClick={onClose}>nudge.</Link>
         </div>
 
         <form className={styles.search} onSubmit={submitSearch}>
@@ -127,15 +127,16 @@ export default function Sidebar({ open, notes, activeId, saveState, onClose, onS
         </ul>
 
         <div className={styles.footer}>
-          <div className={styles.account}>
+          {/* Opens the profile once sign-in exists; for now it just closes the menu. */}
+          <button className={styles.account} onClick={onClose}>
             <span>Not signed in</span>
             <span className={saveState === "error" ? styles.saveError : styles.saveOk}>{SAVE_LABEL[saveState]}</span>
-          </div>
+          </button>
           <div className={styles.footerRow}>
             <span>Theme</span>
             <ThemeToggle />
           </div>
-          <Link href="/" className={styles.footerLink}>Back to home</Link>
+          <Link href="/" className={styles.footerLink} onClick={onClose}>Back to home</Link>
         </div>
       </aside>
     </>

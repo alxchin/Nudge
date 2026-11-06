@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./Dropdown.module.css";
 
 export default function Dropdown({ icon, value, options, onChange, label }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const current = options.find((o) => o.id === value) ?? options[0];
+
+  // Close when the page is hidden by a navigation (see Notebook).
+  useLayoutEffect(() => () => setOpen(false), []);
 
   useEffect(() => {
     if (!open) return;

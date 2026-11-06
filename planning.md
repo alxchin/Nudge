@@ -31,7 +31,10 @@ It draws diagrams / graphs / tables inline when a picture helps.
 1. [x] Landing page with animated demo
 2. [x] Notebook: sidebar + editor, notes saved locally (TipTap editor; subject + style
    dropdowns; "Tell Nudge" per note; Ctrl K search-or-start)
-3. [ ] AI margin comments (Gemini demo mode)
+3. [x] AI margin comments (Gemini demo mode): Enter reads the line, underlines the phrase,
+   margin comment with thread (Reply / Bigger hint / Show answer / Resolve). Models:
+   flash-lite first, falls back to other Flash models on busy/quota. Per-IP daily cap
+   (in-memory, best effort) until sign-in exists.
 4. [ ] Modes + LeetCode template
 5. [ ] Visuals (diagrams, math, graphs, tables, code)
 6. [ ] Accounts + cloud saving (Supabase), per-user daily limit

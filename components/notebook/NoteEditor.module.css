@@ -1,5 +1,62 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 660px) 280px;
+  justify-content: center;
+  column-gap: 72px;
+}
+
 .note {
   min-width: 0;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  font-size: 14px;
+  transform: translateX(-50%);
+  animation: toast 0.2s ease;
+}
+
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+/* Words a margin comment is about. */
+.prose :global(.nudge-mark) {
+  text-decoration: underline wavy;
+  text-decoration-color: var(--muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  border-radius: 2px;
+  cursor: pointer;
+  animation: markIn 0.9s ease;
+  transition: background-color 0.2s ease;
+}
+
+.prose :global(.nudge-mark.is-active) {
+  background: var(--mark);
+}
+
+@keyframes markIn {
+  from {
+    text-decoration-color: transparent;
+  }
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 660px);
+  }
 }
 
 .toolbar {
@@ -162,8 +219,9 @@
   content: attr(data-placeholder);
   float: left;
   height: 0;
-  color: var(--muted);
-  opacity: 0.6;
+  white-space: pre-line;
+  color: var(--ink);
+  opacity: 0.5;
   pointer-events: none;
 }
 

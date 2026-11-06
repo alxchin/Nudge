@@ -40,25 +40,7 @@
 }
 
 .page {
-  display: grid;
-  grid-template-columns: minmax(0, 660px) 280px;
-  justify-content: center;
-  column-gap: 72px;
   padding: 36px 24px 0;
-}
-
-.margin {
-  position: relative;
-}
-
-@media (max-width: 1100px) {
-  .page {
-    grid-template-columns: minmax(0, 660px);
-  }
-
-  .margin {
-    display: none;
-  }
 }
 
 @media (max-width: 600px) {
