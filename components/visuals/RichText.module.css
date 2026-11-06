@@ -1,0 +1,115 @@
+.rich {
+  overflow-wrap: anywhere;
+}
+
+.rich > * + * {
+  margin-top: 0.5em;
+}
+
+.rich ul,
+.rich ol {
+  padding-left: 1.2em;
+}
+
+.rich a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rich :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--chip);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.82em;
+}
+
+.rich pre {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow-x: auto;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.rich :global(.katex) {
+  font-size: 1.02em;
+}
+
+.rich :global(.katex-display) {
+  margin: 0.4em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Syntax colors, from the site palette so they work in light and dark. */
+.rich :global(.hljs-keyword),
+.rich :global(.hljs-built_in),
+.rich :global(.hljs-type) {
+  color: #b5642a;
+}
+
+.rich :global(.hljs-string),
+.rich :global(.hljs-regexp) {
+  color: #4f7a3a;
+}
+
+.rich :global(.hljs-number),
+.rich :global(.hljs-literal) {
+  color: #8a5ab8;
+}
+
+.rich :global(.hljs-comment) {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.rich :global(.hljs-title),
+.rich :global(.hljs-function) {
+  color: #2f6aa8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-keyword),
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-built_in),
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-type) {
+    color: #e39a62;
+  }
+
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-string) {
+    color: #9ccb7e;
+  }
+
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-number),
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-literal) {
+    color: #c3a0e8;
+  }
+
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-title),
+  :global(:root:not([data-theme="light"])) .rich :global(.hljs-function) {
+    color: #7fb2e8;
+  }
+}
+
+:global(:root[data-theme="dark"]) .rich :global(.hljs-keyword),
+:global(:root[data-theme="dark"]) .rich :global(.hljs-built_in),
+:global(:root[data-theme="dark"]) .rich :global(.hljs-type) {
+  color: #e39a62;
+}
+
+:global(:root[data-theme="dark"]) .rich :global(.hljs-string) {
+  color: #9ccb7e;
+}
+
+:global(:root[data-theme="dark"]) .rich :global(.hljs-number),
+:global(:root[data-theme="dark"]) .rich :global(.hljs-literal) {
+  color: #c3a0e8;
+}
+
+:global(:root[data-theme="dark"]) .rich :global(.hljs-title),
+:global(:root[data-theme="dark"]) .rich :global(.hljs-function) {
+  color: #7fb2e8;
+}

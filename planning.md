@@ -35,8 +35,12 @@ It draws diagrams / graphs / tables inline when a picture helps.
    margin comment with thread (Reply / Bigger hint / Show answer / Resolve). Models:
    flash-lite first, falls back to other Flash models on busy/quota. Per-IP daily cap
    (in-memory, best effort) until sign-in exists.
-4. [ ] Modes + LeetCode template
-5. [ ] Visuals (diagrams, math, graphs, tables, code)
+4. [x] Modes + LeetCode template (subject + style shape the prompts)
+5. [x] Visuals: AI returns structured data (never HTML/code) for array walkthroughs,
+   Mermaid diagrams, plots (formulas parsed by our own safe parser) and tables;
+   markdown with KaTeX math + highlighted code in replies; "Add to note" inserts a
+   visual block into the doc. Quick actions on selected text: Hint / Complexity /
+   Edge cases / Visualize; "Visualize" on any comment thread.
 6. [ ] Accounts + cloud saving (Supabase), per-user daily limit
 7. [ ] Deploy to Vercel
 

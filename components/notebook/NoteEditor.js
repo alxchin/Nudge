@@ -6,7 +6,18 @@ import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import Dropdown from "./Dropdown";
 import CommentRail from "./CommentRail";
-import { NudgeMark, LineWatcher, findBlock, blockHasNudge, addNudgeMark, removeNudgeMark } from "./extensions";
+import { BubbleMenu } from "@tiptap/react/menus";
+import { VisualNode } from "./VisualNode";
+import {
+  NudgeMark,
+  LineWatcher,
+  findBlock,
+  findBlockContaining,
+  blockHasNudge,
+  addNudgeMark,
+  removeNudgeMark,
+  insertVisualAfter,
+} from "./extensions";
 import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, isEmptyDoc } from "@/lib/notes";
 import { askNudge } from "@/lib/nudgeApi";
 import styles from "./NoteEditor.module.css";
@@ -27,6 +38,13 @@ const BulbIcon = (
 
 // Lines shorter than this aren't worth a comment unless they're a question.
 const MIN_LINE = 6;
+
+const QUICK_ACTIONS = [
+  { id: "hint", label: "Hint" },
+  { id: "complexity", label: "Complexity" },
+  { id: "edgecases", label: "Edge cases" },
+  { id: "visualize", label: "Visualize" },
+];
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -55,6 +73,7 @@ export default function NoteEditor({ note, onChange }) {
         },
       }),
       NudgeMark,
+      VisualNode,
       LineWatcher.configure({ onLine }),
     ],
     content: note.content ?? "",
@@ -95,20 +114,59 @@ export default function NoteEditor({ note, onChange }) {
       // The doc may have changed while waiting; find the line again.
       const at = findBlock(editor.state.doc, text, pos);
       if (at === null) return;
-      const id = uid();
-      if (!addNudgeMark(editor, at, res.quote, id)) return;
-      onChange((n) => ({
-        comments: [
-          ...(n.comments ?? []),
-          { id, quote: res.quote, thread: [{ role: "nudge", text: res.comment }], createdAt: Date.now() },
-        ],
-      }));
-      setActiveId(id);
+      addComment(at, res.quote, { text: res.comment, visual: res.visual });
     } catch (err) {
       setNotice(err.message);
     } finally {
       setPending((p) => p.filter((x) => x.key !== key));
     }
+  }
+
+  function addComment(blockPos, quote, first, label) {
+    const id = uid();
+    if (!addNudgeMark(editor, blockPos, quote, id)) return;
+    const message = { role: "nudge", text: first.text ?? "", ...(first.visual ? { visual: first.visual } : {}) };
+    onChange((n) => ({
+      comments: [...(n.comments ?? []), { id, quote, label, thread: [message], createdAt: Date.now() }],
+    }));
+    setActiveId(id);
+  }
+
+  // Quick actions on selected text (Hint, Complexity, Edge cases, Visualize).
+  async function runAction(action) {
+    if (!editor) return;
+    const { from, to, $from } = editor.state.selection;
+    const selection = editor.state.doc.textBetween(from, to, " ").trim();
+    if (!selection) return;
+    // Underline only the part inside the first line of the selection.
+    const blockText = $from.parent.textContent;
+    const quote = $from.parent.textBetween($from.parentOffset, Math.min(to - $from.start(), $from.parent.content.size)).trim() || selection;
+    const blockPos = $from.before();
+    editor.commands.setTextSelection(to);
+
+    const key = uid();
+    setPending((p) => [...p, { key, text: blockText, pos: blockPos }]);
+    try {
+      const res = await askNudge({
+        kind: "action",
+        action,
+        ...context(),
+        selection,
+        comments: comments.map((c) => ({ quote: c.quote, text: c.thread[0]?.text })),
+      });
+      if (editor.isDestroyed) return;
+      const at = findBlockContaining(editor.state.doc, quote, blockPos);
+      if (at === null) return;
+      addComment(at, quote, { text: res.comment, visual: res.visual }, QUICK_ACTIONS.find((a) => a.id === action)?.label);
+    } catch (err) {
+      setNotice(err.message);
+    } finally {
+      setPending((p) => p.filter((x) => x.key !== key));
+    }
+  }
+
+  function addVisualToNote(id, visual) {
+    if (editor && insertVisualAfter(editor, id, visual)) setNotice("Added to your note.");
   }
 
   async function askThread(id, kind, userText) {
@@ -129,7 +187,7 @@ export default function NoteEditor({ note, onChange }) {
         ...context(),
         thread: thread.map((m, i) => ({ ...m, quote: i === 0 ? comment.quote : undefined })),
       });
-      onChange(patchThread({ role: "nudge", text: res.reply }));
+      onChange(patchThread({ role: "nudge", text: res.reply ?? "", ...(res.visual ? { visual: res.visual } : {}) }));
     } catch (err) {
       setNotice(err.message);
     } finally {
@@ -225,6 +283,25 @@ export default function NoteEditor({ note, onChange }) {
         />
 
         <EditorContent editor={editor} className={styles.body} onClick={onBodyClick} />
+
+        {editor && (
+          <BubbleMenu
+            editor={editor}
+            options={{ placement: "top", offset: 8 }}
+            shouldShow={({ editor: ed, state }) =>
+              ed.isEditable && !state.selection.empty && !ed.isActive("codeBlock") && !ed.isActive("visual") &&
+              state.doc.textBetween(state.selection.from, state.selection.to, " ").trim().length > 1
+            }
+          >
+            <div className={styles.bubble} role="toolbar" aria-label="Ask Nudge about the selection">
+              {QUICK_ACTIONS.map((a) => (
+                <button key={a.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => runAction(a.id)}>
+                  {a.label}
+                </button>
+              ))}
+            </div>
+          </BubbleMenu>
+        )}
       </article>
 
       <CommentRail
@@ -236,6 +313,8 @@ export default function NoteEditor({ note, onChange }) {
         onActivate={setActiveId}
         onReply={(id, text) => askThread(id, "reply", text)}
         onHint={(id) => askThread(id, "hint", "Bigger hint, please.")}
+        onVisualize={(id) => askThread(id, "visualize", "Can you visualize this?")}
+        onAddVisual={addVisualToNote}
         onAnswer={(id) => askThread(id, "answer", "Show me the answer.")}
         onResolve={resolve}
       />

@@ -68,6 +68,47 @@ export function findBlock(doc, text, nearPos = 0) {
   return best;
 }
 
+/** Position of the paragraph that contains `text`, closest to `nearPos`. */
+export function findBlockContaining(doc, text, nearPos = 0) {
+  let best = null;
+  doc.descendants((node, pos) => {
+    if (node.isTextblock) {
+      if (node.textContent.includes(text) && (best === null || Math.abs(pos - nearPos) < Math.abs(best - nearPos))) {
+        best = pos;
+      }
+      return false;
+    }
+    return true;
+  });
+  return best;
+}
+
+/** Insert a visual block right after the line holding comment `id`'s underline. */
+export function insertVisualAfter(editor, id, data) {
+  const { state, view } = editor;
+  let markPos = null;
+  state.doc.descendants((node, pos) => {
+    if (markPos !== null) return false;
+    if (node.isText && node.marks.some((m) => m.type.name === "nudge" && m.attrs.id === id)) markPos = pos;
+    return true;
+  });
+  const node = state.schema.nodes.visual.create({ data });
+  const $pos = markPos === null ? null : state.doc.resolve(markPos);
+  // After the line itself; if that spot can't hold a block (e.g. inside a
+  // list item), after the top-level block instead; else at the end.
+  const candidates = $pos ? [$pos.after($pos.depth), $pos.after(1)] : [];
+  candidates.push(state.doc.content.size);
+  for (const at of candidates) {
+    try {
+      view.dispatch(state.tr.insert(at, node).scrollIntoView());
+      return true;
+    } catch {
+      // Not a valid spot; try the next one.
+    }
+  }
+  return false;
+}
+
 /** Map a character offset inside a textblock to a document position. */
 function offsetToPos(block, blockPos, offset) {
   let seen = 0;

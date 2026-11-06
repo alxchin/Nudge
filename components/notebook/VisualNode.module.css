@@ -1,0 +1,42 @@
+.block {
+  position: relative;
+  margin: 14px 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.selected > figure {
+  border-color: var(--ink-2);
+}
+
+.remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.block:hover .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+
+.remove:hover {
+  background: var(--chip);
+  color: var(--ink);
+}
+
+@media (hover: none) {
+  .remove {
+    opacity: 0.7;
+  }
+}

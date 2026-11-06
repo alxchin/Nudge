@@ -1,5 +1,14 @@
 import { generateJSON, AIError } from "@/lib/ai/gemini";
-import { systemPrompt, linePrompt, threadPrompt, LINE_SCHEMA, THREAD_SCHEMA } from "@/lib/ai/prompts";
+import {
+  systemPrompt,
+  linePrompt,
+  actionPrompt,
+  threadPrompt,
+  LINE_SCHEMA,
+  ACTION_SCHEMA,
+  THREAD_SCHEMA,
+} from "@/lib/ai/prompts";
+import { normalizeVisual } from "@/lib/visuals";
 
 // Best-effort per-IP daily cap so one visitor can't drain the shared free
 // quota. It lives in memory, so it resets on redeploy and isn't shared across
@@ -20,12 +29,20 @@ function overLimit(ip) {
 
 const SUBJECTS = new Set(["universal", "leetcode", "math", "physics", "chemistry", "biology", "english"]);
 const STYLES = new Set(["hints", "quiz", "pushback"]);
-const KINDS = new Set(["line", "reply", "hint", "answer"]);
+const KINDS = new Set(["line", "action", "reply", "hint", "visualize", "answer"]);
+const ACTIONS = new Set(["hint", "complexity", "edgecases", "visualize"]);
 
 const clip = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
+const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 function fail(error, status) {
   return Response.json({ error }, { status });
+}
+
+function earlierComments(body) {
+  return (Array.isArray(body.comments) ? body.comments : [])
+    .slice(-8)
+    .map((c) => ({ quote: clip(c?.quote, 200), text: clip(c?.text, 400) }));
 }
 
 export async function POST(request) {
@@ -42,11 +59,11 @@ export async function POST(request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
   if (overLimit(ip)) return fail("limit", 429);
 
-  const context = {
+  const system = systemPrompt({
     subject: SUBJECTS.has(body.subject) ? body.subject : "universal",
     style: STYLES.has(body.style) ? body.style : "hints",
     instruction: clip(body.instruction, 200),
-  };
+  });
   const title = clip(body.title, 200);
   const doc = clip(body.doc, 12000);
 
@@ -54,21 +71,35 @@ export async function POST(request) {
     if (kind === "line") {
       const line = clip(body.line, 1000).trim();
       if (!line) return fail("bad_request", 400);
-      const comments = (Array.isArray(body.comments) ? body.comments : [])
-        .slice(-8)
-        .map((c) => ({ quote: clip(c?.quote, 200), text: clip(c?.text, 400) }));
-
       const out = await generateJSON({
-        system: systemPrompt(context),
-        prompt: linePrompt({ title, doc, line, comments }),
+        system,
+        prompt: linePrompt({ title, doc, line, comments: earlierComments(body) }),
         schema: LINE_SCHEMA,
       });
-
-      const comment = typeof out.comment === "string" ? out.comment.trim() : "";
+      const comment = text(out.comment);
       if (!comment) return Response.json({ comment: null });
       // The quote must point at real text, or the underline has nothing to attach to.
-      const quote = typeof out.quote === "string" && line.includes(out.quote.trim()) && out.quote.trim() ? out.quote.trim() : line;
-      return Response.json({ comment, quote });
+      const quote = text(out.quote);
+      return Response.json({
+        comment,
+        quote: quote && line.includes(quote) ? quote : line,
+        visual: normalizeVisual(out.visual),
+      });
+    }
+
+    if (kind === "action") {
+      const action = ACTIONS.has(body.action) ? body.action : null;
+      const selection = clip(body.selection, 2000).trim();
+      if (!action || !selection) return fail("bad_request", 400);
+      const out = await generateJSON({
+        system,
+        prompt: actionPrompt({ title, doc, action, selection, comments: earlierComments(body) }),
+        schema: ACTION_SCHEMA,
+      });
+      const comment = text(out.comment);
+      const visual = normalizeVisual(out.visual);
+      if (!comment && !visual) return fail("busy", 503);
+      return Response.json({ comment, visual });
     }
 
     const thread = (Array.isArray(body.thread) ? body.thread : [])
@@ -78,22 +109,19 @@ export async function POST(request) {
     if (!thread.length) return fail("bad_request", 400);
 
     const out = await generateJSON({
-      system: systemPrompt(context),
+      system,
       prompt: threadPrompt({ title, doc, kind, thread }),
       schema: THREAD_SCHEMA,
     });
-    const reply = typeof out.reply === "string" ? out.reply.trim() : "";
-    if (!reply) return fail("busy", 503);
-    return Response.json({ reply });
+    const reply = text(out.reply);
+    const visual = normalizeVisual(out.visual);
+    if (!reply && !visual) return fail("busy", 503);
+    return Response.json({ reply, visual });
   } catch (err) {
     if (err instanceof AIError) {
       if (err.kind === "limit") return fail("limit", 429);
-      if (err.kind === "config") {
-        console.error("[nudge]", err.message);
-        return fail("config", 500);
-      }
       console.error("[nudge]", err.message);
-      return fail("busy", 503);
+      return fail(err.kind === "config" ? "config" : "busy", err.kind === "config" ? 500 : 503);
     }
     console.error("[nudge] unexpected", err);
     return fail("busy", 503);

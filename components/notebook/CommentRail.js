@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { findBlock } from "./extensions";
+import RichText from "@/components/visuals/RichText";
+import Visual from "@/components/visuals/Visual";
 import styles from "./CommentRail.module.css";
 
 const NARROW = "(max-width: 1100px)";
@@ -16,8 +18,10 @@ export default function CommentRail({
   onActivate,
   onReply,
   onHint,
+  onVisualize,
   onAnswer,
   onResolve,
+  onAddVisual,
 }) {
   const railRef = useRef(null);
   const cardRefs = useRef(new Map());
@@ -137,13 +141,35 @@ export default function CommentRail({
               ×
             </button>
 
-            {c.thread.map((m, i) => (
-              <p key={i} className={m.role === "user" ? styles.user : styles.nudge}>
-                {i === 0 && <span className={styles.dot} aria-hidden="true" />}
-                {m.role === "user" && <span className={styles.you}>You</span>}
-                {m.text}
-              </p>
-            ))}
+            {c.label && <span className={styles.label}>{c.label}</span>}
+
+            {c.thread.map((m, i) =>
+              m.role === "user" ? (
+                <p key={i} className={styles.user}>
+                  <span className={styles.you}>You</span>
+                  {m.text}
+                </p>
+              ) : (
+                <div key={i} className={styles.nudge}>
+                  {i === 0 && <span className={styles.dot} aria-hidden="true" />}
+                  {m.text && <RichText text={m.text} />}
+                  {m.visual && (
+                    <>
+                      <Visual data={m.visual} />
+                      <button
+                        className={styles.addVisual}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onAddVisual(c.id, m.visual);
+                        }}
+                      >
+                        + Add to note
+                      </button>
+                    </>
+                  )}
+                </div>
+              )
+            )}
 
             {busy && (
               <p className={styles.thinking} role="status">
@@ -170,6 +196,9 @@ export default function CommentRail({
                 </button>
                 <button disabled={busy} onClick={(e) => { e.stopPropagation(); onHint(c.id); }}>
                   Bigger hint
+                </button>
+                <button disabled={busy} onClick={(e) => { e.stopPropagation(); onVisualize(c.id); }}>
+                  Visualize
                 </button>
                 <button disabled={busy} onClick={(e) => { e.stopPropagation(); onAnswer(c.id); }}>
                   Show answer
