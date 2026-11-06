@@ -1,0 +1,313 @@
+.demo {
+  --doc-w: 540px;
+  --margin-w: 260px;
+  --gap: 64px;
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 30px;
+}
+
+.tab {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--ink-2);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.tab:hover {
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+/* ---------- Document + margin ---------- */
+
+.page {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, var(--doc-w)) var(--margin-w);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--gap);
+  min-height: 640px;
+}
+
+.doc {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brandDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.instruction {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.instructionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.instructionText {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 18px;
+  color: var(--ink-2);
+}
+
+.title {
+  margin-top: 28px;
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.lines {
+  margin-top: 14px;
+}
+
+.line {
+  min-height: 1.75em;
+  font-size: 18.5px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.17em;
+  background: var(--ink);
+  animation: blink 1s steps(1) infinite;
+}
+
+/* The underline is drawn left-to-right like a pen stroke. */
+.mark {
+  position: relative;
+  border-radius: 2px;
+  transition: background-color 0.6s ease;
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  height: 6px;
+  width: 0;
+  background: var(--ink-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6' viewBox='0 0 14 6'%3E%3Cpath d='M0 3.5 Q3.5 1.6 7 3.5 T14 3.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x left center / 14px 6px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6' viewBox='0 0 14 6'%3E%3Cpath d='M0 3.5 Q3.5 1.6 7 3.5 T14 3.5' fill='none' stroke='black' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x left center / 14px 6px;
+  animation: underline 0.85s cubic-bezier(0.6, 0.1, 0.3, 1) forwards;
+}
+
+/* Once the comment arrives, the phrase it answers gets a soft highlight. */
+.markLit {
+  background: var(--mark);
+}
+
+.thinking {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 12px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.pulsing {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+.diagramSlot {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: 34px;
+  padding-left: 52px;
+}
+
+/* ---------- Margin comment ---------- */
+
+.margin {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: relative;
+}
+
+.comment {
+  position: absolute;
+  top: calc(var(--top) - 4px);
+  left: 0;
+  right: 0;
+  padding-left: 18px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink);
+  animation: appear 0.4s ease;
+}
+
+.commentDot {
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes underline {
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ---------- Smaller screens: comment drops below the lines ---------- */
+
+@media (max-width: 1100px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    min-height: 0;
+  }
+
+  .margin {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 110px;
+    margin-top: 18px;
+  }
+
+  .margin .comment {
+    position: static;
+    padding: 14px 16px 14px 32px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface);
+    border-radius: 0 10px 10px 0;
+    font-size: 17px;
+  }
+
+  .commentDot {
+    display: none;
+  }
+
+  .diagramSlot {
+    grid-row: 3;
+    min-height: 320px;
+    padding-left: 0;
+  }
+
+  /* A pen stroke can't follow wrapped lines, so use a native wavy underline. */
+  .mark::after {
+    display: none;
+  }
+
+  .mark {
+    text-decoration: underline wavy var(--muted);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .line {
+    font-size: 17px;
+  }
+
+  .instructionText {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .pulsing {
+    animation: none;
+  }
+
+  .mark::after {
+    animation-duration: 0.01s;
+  }
+}

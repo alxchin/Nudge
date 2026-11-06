@@ -1,0 +1,127 @@
+.diagram {
+  width: 100%;
+  max-width: 440px;
+  color: var(--ink);
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.draw {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* Dashed strokes can't use the dash-offset "pen" trick, so they fade in. */
+.dashed {
+  stroke-dasharray: 4 5;
+  stroke-dashoffset: 0;
+  opacity: 0;
+}
+
+.focus {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.fade {
+  opacity: 0;
+  fill: currentColor;
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.play .draw {
+  animation: draw 0.8s ease forwards;
+  animation-delay: var(--d);
+}
+
+.play .dashed {
+  animation: fade 0.6s ease forwards;
+  animation-delay: var(--d);
+}
+
+.play .fade {
+  animation: rise 0.5s ease forwards;
+  animation-delay: var(--d);
+}
+
+.lg {
+  font-size: 17px;
+}
+
+.md {
+  font-size: 15px;
+}
+
+.sm {
+  font-size: 14px;
+  font-style: italic;
+}
+
+.xs {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 11px;
+}
+
+.mono {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ink {
+  color: var(--ink);
+}
+
+.soft {
+  color: var(--ink-2);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play .draw,
+  .play .dashed,
+  .play .fade {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}

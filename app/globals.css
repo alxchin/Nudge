@@ -1,40 +1,64 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --ink: #1c1b19;
+  --ink-2: #55524c;
+  --muted: #8f8b84;
+  --line: #d9d5ce;
+  --chip: #e9e6e0;
+  --accent: #e0a63a;
+  --mark: rgba(224, 166, 58, 0.16);
+  --btn-bg: #1c1b19;
+  --btn-ink: #f4f2ee;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #151412;
+    --surface: #1e1d1a;
+    --ink: #ece9e3;
+    --ink-2: #b6b2ab;
+    --muted: #7f7b74;
+    --line: #3a3732;
+    --chip: #26241f;
+    --accent: #e8b75a;
+    --mark: rgba(232, 183, 90, 0.14);
+    --btn-bg: #ece9e3;
+    --btn-ink: #151412;
   }
 }
 
-html {
-  height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+:root[data-theme="dark"] {
+  --bg: #151412;
+  --surface: #1e1d1a;
+  --ink: #ece9e3;
+  --ink-2: #b6b2ab;
+  --muted: #7f7b74;
+  --line: #3a3732;
+  --chip: #26241f;
+  --accent: #e8b75a;
+  --mark: rgba(232, 183, 90, 0.14);
+  --btn-bg: #ece9e3;
+  --btn-ink: #151412;
 }
 
 * {
   box-sizing: border-box;
-  padding: 0;
   margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 a {
@@ -42,8 +66,16 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
   html {
-    color-scheme: dark;
+    scroll-behavior: auto;
   }
 }
