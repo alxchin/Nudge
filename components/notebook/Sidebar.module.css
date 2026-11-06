@@ -1,0 +1,280 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.backdropOn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.panel {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: 86vw;
+  padding: 14px 12px;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  box-shadow: 8px 0 30px rgba(0, 0, 0, 0.06);
+  transform: translateX(-102%);
+  transition: transform 0.24s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.panelOn {
+  transform: translateX(0);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.brand {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.iconBtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-2);
+}
+
+.iconBtn:hover {
+  background: var(--chip);
+  color: var(--ink);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--muted);
+  transition: background-color 0.15s ease;
+}
+
+.search:focus-within,
+.search:hover {
+  background: var(--chip);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.search input::placeholder {
+  color: var(--ink-2);
+}
+
+.search kbd {
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.row:hover {
+  background: var(--chip);
+  color: var(--ink);
+}
+
+.row svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.active {
+  background: var(--chip);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.startRow {
+  color: var(--ink);
+}
+
+.listLabel {
+  margin: 18px 10px 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.noteItem {
+  position: relative;
+}
+
+.noteItem .row {
+  padding-right: 34px;
+}
+
+.noteTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.deleteBtn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease;
+}
+
+.noteItem:hover .deleteBtn,
+.deleteBtn:focus-visible {
+  opacity: 1;
+}
+
+.deleteBtn:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+@media (hover: none) {
+  .deleteBtn {
+    opacity: 0.7;
+  }
+}
+
+.confirm,
+.confirm:hover {
+  gap: 6px;
+  background: var(--chip);
+  color: var(--ink);
+}
+
+.noteItem .confirm {
+  padding-right: 6px;
+}
+
+.confirmYes,
+.confirmNo {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.confirmYes {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+
+.confirmNo {
+  color: var(--ink-2);
+}
+
+.confirmNo:hover {
+  color: var(--ink);
+}
+
+.empty {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 8px;
+  color: var(--ink-2);
+}
+
+.saveOk {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.saveError {
+  font-size: 12px;
+  color: #c4553a;
+}
+
+.footerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 10px;
+  color: var(--ink-2);
+}
+
+.footerLink {
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--ink-2);
+}
+
+.footerLink:hover {
+  background: var(--chip);
+  color: var(--ink);
+}

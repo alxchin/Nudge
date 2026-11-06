@@ -16,6 +16,7 @@ It draws diagrams / graphs / tables inline when a picture helps.
   - Users must sign in. Per-user daily allowance (~20 nudges).
   - When the limit is hit: "Demo limit reached for today."
   - Provider layer stays swappable so more options can be added later.
+- **Styles (per note):** Hints only (default) / Quiz me / Push back.
 - **Hint policy:** nudges by default. "Bigger hint" / "Show answer" only when the user asks.
 - **Trigger:** on Enter. No live-as-you-type feedback.
 - **Modes:** Universal / LeetCode / Math / Physics / Chem / Bio / English.
@@ -28,7 +29,8 @@ It draws diagrams / graphs / tables inline when a picture helps.
 ## Build order
 
 1. [x] Landing page with animated demo
-2. [ ] Notebook: sidebar + editor, notes saved locally
+2. [x] Notebook: sidebar + editor, notes saved locally (TipTap editor; subject + style
+   dropdowns; "Tell Nudge" per note; Ctrl K search-or-start)
 3. [ ] AI margin comments (Gemini demo mode)
 4. [ ] Modes + LeetCode template
 5. [ ] Visuals (diagrams, math, graphs, tables, code)
@@ -40,6 +42,7 @@ It draws diagrams / graphs / tables inline when a picture helps.
 - **End-of-session recap:** key insight, pattern used, mistakes made; save for review /
   spaced repetition.
 - **Memory across notes** (opt-in).
+- **Folders** in the sidebar (e.g. Arrays, DP, Graphs).
 - **Bring your own AI:** "Connect with OpenRouter" (OAuth, user pays their own credits) and
   "paste your own AI provider API key". Note: consumer chatbot subscriptions can't be
   linked by third-party sites.
