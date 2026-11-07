@@ -11,6 +11,8 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import { VisualNode } from "./VisualNode";
 import {
   NudgeMark,
+  SectionLabel,
+  HintParagraph,
   LineWatcher,
   findBlock,
   findBlockContaining,
@@ -19,7 +21,7 @@ import {
   removeNudgeMark,
   insertVisualAfter,
 } from "./extensions";
-import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, isEmptyDoc } from "@/lib/notes";
+import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, upgradeTemplate, hasTemplate, isEmptyDoc, newInterview } from "@/lib/notes";
 import { askNudge, nudgeMessage } from "@/lib/nudgeApi";
 import styles from "./NoteEditor.module.css";
 
@@ -76,18 +78,27 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
       StarterKit.configure({
         heading: { levels: [2, 3] },
         link: { openOnClick: false, autolink: true },
+        paragraph: false,
       }),
+      HintParagraph,
       Placeholder.configure({
-        placeholder: ({ editor, node }) => {
+        // Evaluate every empty line, so each template section can show its prompt.
+        showOnlyCurrent: false,
+        placeholder: ({ editor, node, hasAnchor }) => {
+          if (node.type.name === "sectionLabel") return "Section";
           if (node.type.name === "heading") return "Heading";
-          return editor.isEmpty ? EMPTY_NOTE_TIPS.join("\n\n") : "Write…";
+          if (node.attrs.hint) return node.attrs.hint;
+          if (editor.isEmpty) return EMPTY_NOTE_TIPS.join("\n\n");
+          return hasAnchor ? "Write…" : "";
         },
+        emptyNodeClass: ({ node }) => (node.attrs.hint ? "is-empty is-hint" : "is-empty"),
       }),
       NudgeMark,
+      SectionLabel,
       VisualNode,
       LineWatcher.configure({ onLine }),
     ],
-    content: note.content ?? "",
+    content: upgradeTemplate(note.content) ?? "",
     immediatelyRender: false,
     editorProps: {
       attributes: { class: styles.prose, "aria-label": "Note body" },
@@ -101,6 +112,7 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
       subject: note.subject,
       style: note.style,
       instruction: note.instruction,
+      interview: Boolean(note.interview),
       doc: editor.getText({ blockSeparator: "\n" }),
     };
   }
@@ -240,11 +252,35 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
   function changeSubject(subject) {
     onChange({ subject });
     const template = templateFor(subject);
-    if (template && editor && isEmptyDoc(editor.getJSON())) {
+    if (!template || !editor || hasTemplate(editor.getJSON())) return;
+    if (isEmptyDoc(editor.getJSON())) {
       editor.commands.setContent({ type: "doc", content: template });
       editor.commands.focus("start");
       editor.commands.setTextSelection(editor.state.doc.firstChild.nodeSize + 1);
+      return;
     }
+    // Keep what's already written: it becomes the first section, and the
+    // remaining sections follow it.
+    const [first, , ...rest] = template;
+    const { from } = editor.state.selection;
+    const before = editor.state.doc.content.size;
+    editor.commands.insertContentAt(0, first);
+    const shift = editor.state.doc.content.size - before;
+    editor.commands.insertContentAt(editor.state.doc.content.size, rest);
+    editor.commands.setTextSelection(from + shift);
+  }
+
+  // New, empty notes ask what they're for. Typing anything means "Universal".
+  const showPicker = !note.subjectPicked && note.subject === "universal" && isEmptyDoc(note.content) && !comments.length;
+
+  function pickSubject(subject) {
+    onChange({ subjectPicked: true });
+    changeSubject(subject);
+    if (!templateFor(subject)) editor?.commands.focus("start");
+  }
+
+  function toggleInterview() {
+    onChange({ interview: note.interview ? null : newInterview() });
   }
 
   function onTitleKey(e) {
@@ -266,6 +302,19 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
         <div className={styles.toolbar}>
           <Dropdown label="Subject" icon={BookIcon} value={note.subject} options={SUBJECTS} onChange={changeSubject} />
           <Dropdown label="Style" icon={BulbIcon} value={note.style} options={STYLES} onChange={(style) => onChange({ style })} />
+          <button
+            type="button"
+            className={`${styles.modeToggle} ${note.interview ? styles.modeOn : ""}`}
+            aria-pressed={Boolean(note.interview)}
+            onClick={toggleInterview}
+            title="Timed practice: Nudge acts like an interviewer"
+          >
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <circle cx="8" cy="9" r="5.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+              <path d="M8 6.2V9l1.8 1.2M6.5 1.8h3M8 1.8v1.9" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+            Interview
+          </button>
         </div>
 
         <label className={styles.instruction}>
@@ -295,6 +344,23 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
           autoFocus={!note.title && isEmptyDoc(note.content)}
           aria-label="Note title"
         />
+
+        {showPicker && (
+          <div className={styles.picker} role="group" aria-labelledby="picker-title">
+            <p id="picker-title" className={styles.pickerTitle}>
+              What&apos;s this note for?
+              <span>Pick one, or just start writing. You can change it later.</span>
+            </p>
+            <div className={styles.pickerGrid}>
+              {SUBJECTS.map((s) => (
+                <button key={s.id} type="button" className={styles.pickerItem} onClick={() => pickSubject(s.id)}>
+                  <span className={styles.pickerLabel}>{s.label}</span>
+                  <span className={styles.pickerBlurb}>{s.blurb}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <EditorContent editor={editor} className={styles.body} onClick={onBodyClick} />
 

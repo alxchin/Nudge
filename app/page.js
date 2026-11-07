@@ -1,20 +1,8 @@
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
 import LiveDemo from "@/components/demo/LiveDemo";
+import Logo from "@/components/Logo";
 import styles from "./page.module.css";
-
-function Logo() {
-  return (
-    <Link href="/" className={styles.logo} aria-label="Nudge home">
-      <svg viewBox="0 0 28 16" width="24" height="14" aria-hidden="true">
-        <circle cx="4" cy="8" r="1.6" fill="currentColor" opacity="0.3" />
-        <circle cx="10" cy="8" r="2.4" fill="currentColor" opacity="0.55" />
-        <circle cx="19" cy="8" r="5" fill="currentColor" />
-      </svg>
-      nudge.
-    </Link>
-  );
-}
 
 // Loose dots around the CTA, like the margin of a well-used notebook.
 function Specks({ className }) {
@@ -121,7 +109,7 @@ export default function Home() {
       </main>
 
       <footer className={styles.footer}>
-        <Logo />
+        <Logo variant="inline" />
         <span>Built for people who want to actually learn it.</span>
         <Link href="/privacy" className={styles.footerLink}>Privacy</Link>
       </footer>

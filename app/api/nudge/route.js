@@ -43,7 +43,7 @@ function overIpLimit(ip) {
   return entry.count > DAILY_LIMIT;
 }
 
-const SUBJECTS = new Set(["universal", "leetcode", "math", "physics", "chemistry", "biology", "english"]);
+const SUBJECTS = new Set(["universal", "leetcode", "systemdesign", "math", "physics", "chemistry", "biology", "english"]);
 const STYLES = new Set(["hints", "quiz", "pushback"]);
 const KINDS = new Set(["line", "action", "reply", "hint", "visualize", "answer"]);
 const ACTIONS = new Set(["hint", "complexity", "edgecases", "visualize"]);
@@ -84,6 +84,7 @@ export async function POST(request) {
     subject: SUBJECTS.has(body.subject) ? body.subject : "universal",
     style: STYLES.has(body.style) ? body.style : "hints",
     instruction: clip(body.instruction, 200),
+    interview: body.interview === true,
   });
   const title = clip(body.title, 200);
   const doc = clip(body.doc, 12000);

@@ -19,7 +19,7 @@ const hand = Caveat({
 });
 
 export const metadata = {
-  title: "Nudge — a notebook that nudges you there",
+  title: "Nudge | A notebook that nudges you there",
   description:
     "Write your thinking. Nudge reads along, asks the right question and draws it out, without handing you the answer.",
 };

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Sidebar from "./Sidebar";
 import NoteEditor from "./NoteEditor";
+import InterviewTimer from "./InterviewTimer";
 import { createNote, loadActiveId, saveActiveId } from "@/lib/notes";
 import styles from "./Notebook.module.css";
 
@@ -66,6 +67,12 @@ export default function Notebook({ initialNotes, store, account }) {
   useEffect(() => {
     saveActiveId(active.id);
   }, [active.id]);
+
+  // The tab shows the open note, e.g. "Two Sum · Nudge".
+  const tabTitle = active.title.trim();
+  useEffect(() => {
+    document.title = tabTitle ? `${tabTitle} | Nudge` : "Nudge | A notebook that nudges you there";
+  }, [tabTitle]);
 
   useEffect(() => {
     function onKey(e) {
@@ -131,6 +138,15 @@ export default function Notebook({ initialNotes, store, account }) {
           </svg>
         </button>
         <span className={styles.crumb}>{active.title.trim() || "Untitled"}</span>
+        {active.interview && (
+          <div className={styles.timer}>
+            <InterviewTimer
+              key={active.id}
+              timer={active.interview}
+              onChange={(interview) => updateNote(active.id, { interview })}
+            />
+          </div>
+        )}
       </header>
 
       <Sidebar

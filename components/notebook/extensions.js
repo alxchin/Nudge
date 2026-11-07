@@ -1,4 +1,32 @@
-import { Mark, Extension } from "@tiptap/react";
+import { Mark, Node, Extension } from "@tiptap/react";
+import Paragraph from "@tiptap/extension-paragraph";
+
+// A numbered section heading in a template (e.g. "01 Understand the problem").
+export const SectionLabel = Node.create({
+  name: "sectionLabel",
+  group: "block",
+  content: "text*",
+  defining: true,
+
+  parseHTML() {
+    return [{ tag: "h3[data-section]" }];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["h3", { ...HTMLAttributes, "data-section": "", class: "section-label" }, 0];
+  },
+});
+
+// Paragraphs can carry a `hint`: the faint prompt shown whenever that line is
+// empty (the first line under each template section). New lines made by
+// pressing Enter don't inherit it.
+export const HintParagraph = Paragraph.extend({
+  addAttributes() {
+    return {
+      hint: { default: null, keepOnSplit: false, rendered: false },
+    };
+  },
+});
 
 // Underlines the words a margin comment is about. It's part of the document,
 // so it moves with edits and is saved with the note.

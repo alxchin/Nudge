@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+  <img src="docs/logo-light.png" alt="Nudge" width="120">
+</picture>
+
 # Nudge
 
 **A notebook that thinks with you, without doing the thinking for you.**
@@ -7,8 +12,8 @@ other way around: you write your approach line by line, and when you press Enter
 wrote, underlines the part that's off, and leaves a short question in the margin. It never hands
 over the answer unless you ask for it.
 
-It works for anything you can think through in writing: coding interviews, math, physics,
-chemistry, biology, essays.
+It works for anything you can think through in writing: coding and system design interviews,
+math, physics, chemistry, biology, essays.
 
 ![The Nudge notebook: margin comments next to underlined phrases, with an array walkthrough added to the note](docs/notebook.png)
 
@@ -22,8 +27,14 @@ chemistry, biology, essays.
 - **Draws when a picture helps.** Array walkthroughs with pointers you can step through,
   flowcharts and trees (Mermaid), x/y graphs and tables. Any visual can be added to the note.
 - **Quick actions on any selection:** Hint, Complexity, Edge cases, Visualize.
-- **Subjects and styles.** Pick a subject (LeetCode adds an interview template) and a style:
-  *Hints only*, *Quiz me* or *Push back*. "Tell Nudge" adds context like "exam on Monday".
+- **Subjects and styles.** Pick a subject and a style: *Hints only*, *Quiz me* or *Push back*.
+  "Tell Nudge" adds context like "exam on Monday".
+- **Interview worksheets.** New notes ask what they're for. LeetCode lays the note out in five
+  numbered sections (understand, examples & edge cases, brute force, optimize, complexity) and
+  System design in six (requirements, scale estimates, API, data model, high-level design,
+  bottlenecks & trade-offs), each with a prompt for what to write there.
+- **Interview mode.** A time box (15–60 min) with start, pause and reset that survives
+  refreshes, and Nudge switches to probing like an interviewer.
 - **Math and code** render properly: LaTeX via KaTeX and syntax-highlighted code blocks.
 - **Your notes, everywhere.** Sign in with Google and notes save to your account. Without an
   account you can still write; notes stay in your browser.

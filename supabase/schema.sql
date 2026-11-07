@@ -18,6 +18,10 @@ create table if not exists public.notes (
   primary key (user_id, id)
 );
 
+-- Small per-note settings, e.g. the interview timer. (Added after the first
+-- version; this line upgrades older databases.)
+alter table public.notes add column if not exists meta jsonb not null default '{}'::jsonb;
+
 -- Only signed-in users can reach this table at all (needed when "Automatically
 -- expose new tables" is off), and row-level security below narrows that to
 -- their own rows.

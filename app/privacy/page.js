@@ -1,8 +1,8 @@
-import Link from "next/link";
+import Logo from "@/components/Logo";
 import styles from "./privacy.module.css";
 
 export const metadata = {
-  title: "Privacy — Nudge",
+  title: "Privacy | Nudge",
   description: "What Nudge stores, where it goes, and how to delete it.",
 };
 
@@ -13,9 +13,7 @@ const CONTACT = { label: "github.com/alxchin", href: "https://github.com/alxchin
 export default function PrivacyPage() {
   return (
     <main className={styles.page}>
-      <Link href="/" className={styles.logo}>
-        nudge.
-      </Link>
+      <Logo />
 
       <article className={styles.article}>
         <h1>Privacy</h1>

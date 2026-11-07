@@ -1,0 +1,40 @@
+.logo {
+  display: inline-flex;
+  color: var(--ink);
+}
+
+.word {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.stacked .mark {
+  width: 40px;
+  height: auto;
+}
+
+.stacked .word {
+  font-size: 25px;
+}
+
+.inline {
+  align-items: center;
+  gap: 8px;
+}
+
+.inline .mark {
+  width: 26px;
+  height: auto;
+}
+
+.inline .word {
+  font-size: 19px;
+}

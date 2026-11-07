@@ -46,7 +46,9 @@ It draws diagrams / graphs / tables inline when a picture helps.
    account on first sign-in; AI requires sign-in; per-account daily allowance counted by a
    database function. Privacy page at /privacy.
 7. [x] README with screenshots
-8. [ ] Interview mode (timer / time box), redesigned LeetCode template, subject switch fix
+8. [x] Interview mode (time box in the top bar, interviewer-style prompts), LeetCode
+   template redesigned as a numbered worksheet with per-section prompts, switching to
+   LeetCode after typing keeps the text as section 01
 9. [ ] Small fixes: quiet lines still count toward the allowance; folders/tags; problem link
 10. [ ] Deploy to Vercel, then publish the Google OAuth app (needs homepage + privacy URL)
 

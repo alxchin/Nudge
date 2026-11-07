@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
+import Logo from "@/components/Logo";
 import styles from "./Sidebar.module.css";
 
 function plainText(content) {
@@ -113,7 +114,7 @@ export default function Sidebar({ open, notes, activeId, saveState, account, onC
               <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
-          <Link href="/" className={styles.brand} onClick={onClose}>nudge.</Link>
+          <Logo variant="inline" onClick={onClose} />
         </div>
 
         <form className={styles.search} onSubmit={submitSearch}>

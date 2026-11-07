@@ -42,12 +42,6 @@
   margin-bottom: 14px;
 }
 
-.brand {
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 18px;
-  font-weight: 600;
-}
-
 .iconBtn {
   display: grid;
   place-items: center;
