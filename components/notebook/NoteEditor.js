@@ -21,7 +21,7 @@ import {
   removeNudgeMark,
   insertVisualAfter,
 } from "./extensions";
-import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, upgradeTemplate, hasTemplate, isEmptyDoc, newInterview } from "@/lib/notes";
+import { SUBJECTS, STYLES, EMPTY_NOTE_TIPS, templateFor, upgradeTemplate, isUntouchedTemplate, isSubjectLocked, isEmptyDoc, newInterview } from "@/lib/notes";
 import { askNudge, nudgeMessage } from "@/lib/nudgeApi";
 import styles from "./NoteEditor.module.css";
 
@@ -250,10 +250,22 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
   }, [notice]);
 
   function changeSubject(subject) {
+    if (!editor) return;
+    const doc = editor.getJSON();
+    if (isSubjectLocked(doc)) return;
     onChange({ subject });
     const template = templateFor(subject);
-    if (!template || !editor || hasTemplate(editor.getJSON())) return;
-    if (isEmptyDoc(editor.getJSON())) {
+
+    // An untouched worksheet is swapped for the new subject's (or removed).
+    if (isUntouchedTemplate(doc)) {
+      editor.commands.setContent(template ? { type: "doc", content: template } : "");
+      editor.commands.focus("start");
+      if (template) editor.commands.setTextSelection(editor.state.doc.firstChild.nodeSize + 1);
+      return;
+    }
+
+    if (!template) return;
+    if (isEmptyDoc(doc)) {
       editor.commands.setContent({ type: "doc", content: template });
       editor.commands.focus("start");
       editor.commands.setTextSelection(editor.state.doc.firstChild.nodeSize + 1);
@@ -300,7 +312,17 @@ export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn 
     <div className={styles.layout}>
       <article className={styles.note}>
         <div className={styles.toolbar}>
-          <Dropdown label="Subject" icon={BookIcon} value={note.subject} options={SUBJECTS} onChange={changeSubject} />
+          <Dropdown
+            label="Subject"
+            icon={BookIcon}
+            value={note.subject}
+            options={SUBJECTS}
+            onChange={changeSubject}
+            locked={
+              isSubjectLocked(upgradeTemplate(note.content)) &&
+              "This worksheet is in use, so its subject is set. Start a new note for a different subject."
+            }
+          />
           <Dropdown label="Style" icon={BulbIcon} value={note.style} options={STYLES} onChange={(style) => onChange({ style })} />
           <button
             type="button"

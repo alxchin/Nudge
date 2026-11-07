@@ -14,7 +14,16 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.trigger:hover,
+.locked {
+  cursor: default;
+}
+
+.locked:hover {
+  background: none;
+  color: var(--ink-2);
+}
+
+.trigger:not(.locked):hover,
 .trigger[aria-expanded="true"] {
   background: var(--chip);
   color: var(--ink);
