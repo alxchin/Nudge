@@ -49,7 +49,11 @@ create table if not exists public.usage (
   primary key (user_id, day)
 );
 
--- Readable by its owner; only use_nudge() below can change it.
+-- Lines Nudge read that day, comment or not. (Added after the first version;
+-- this line upgrades older databases.)
+alter table public.usage add column if not exists reads int not null default 0;
+
+-- Readable by its owner; only use_nudge() and use_read() below can change it.
 revoke all on public.usage from anon, authenticated;
 grant select on public.usage to authenticated;
 
@@ -83,3 +87,32 @@ $$;
 
 revoke all on function public.use_nudge(int) from public, anon;
 grant execute on function public.use_nudge(int) to authenticated;
+
+-- Counts one line Nudge reads for the signed-in user and says whether it may
+-- go ahead: they have nudges left today and are within the daily cap on lines
+-- read. A line only uses a nudge if Nudge comments on it, so this cap is what
+-- keeps quiet lines, or many lines sent at once, from adding up to unlimited
+-- AI calls. Same rights as use_nudge(): it only ever increases your own count.
+create or replace function public.use_read(daily_limit int, read_limit int)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  nudges     int;
+  lines_read int;
+begin
+  if auth.uid() is null then
+    return false;
+  end if;
+  insert into public.usage (user_id, day, reads)
+  values (auth.uid(), (now() at time zone 'utc')::date, 1)
+  on conflict (user_id, day) do update set reads = public.usage.reads + 1
+  returning count, reads into nudges, lines_read;
+  return nudges < daily_limit and lines_read <= read_limit;
+end;
+$$;
+
+revoke all on function public.use_read(int, int) from public, anon;
+grant execute on function public.use_read(int, int) to authenticated;

@@ -14,33 +14,74 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 
 // Nudges per person per day.
 const DAILY_LIMIT = Number(process.env.NUDGE_DAILY_LIMIT) || 50;
+// Lines Nudge reads per person per day, comment or not. Quiet lines don't use
+// a nudge, but each one is still an AI call, so this is their hard cap.
+const DAILY_READS = Number(process.env.NUDGE_DAILY_READS) || DAILY_LIMIT * 10;
 
-// With accounts on: must be signed in, and each account has a daily
-// allowance counted in the database. Returns an error code or null.
-async function checkAccount() {
+const today = () => new Date().toISOString().slice(0, 10); // UTC, like use_nudge()
+
+// The daily allowance. Everything except a line Nudge reads uses a nudge up
+// front; a line only uses one if Nudge actually comments on it, so quiet
+// lines are free. Every line read is counted, though, so lines sent all at
+// once or lines Nudge stays quiet on can't add up to unlimited AI calls.
+// Each allowance has the same shape, and each returns an error code or null:
+//   read()   -> before reading a line: nudges left, and counts one line read
+//   use()    -> counts one nudge
+//   commit() -> counts one nudge after the fact (for lines that got a comment)
+
+// With accounts on: must be signed in, and the counts live in the database,
+// changed only by functions that update the row in one step.
+async function accountAllowance() {
   const supabase = await createSupabaseServer();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) return "auth";
-  const { data: allowed, error } = await supabase.rpc("use_nudge", { daily_limit: DAILY_LIMIT });
-  if (error) {
-    console.error("[nudge] usage check failed:", error.message);
-    return "config";
+  if (!data?.claims?.sub) return { error: "auth" };
+
+  async function count(fn, args) {
+    const { data: allowed, error } = await supabase.rpc(fn, args);
+    if (error) {
+      const hint = error.code === "PGRST202" ? " (re-run supabase/schema.sql)" : "";
+      console.error(`[nudge] ${fn} failed: ${error.message}${hint}`);
+      return "config";
+    }
+    return allowed ? null : "limit";
   }
-  return allowed ? null : "limit";
+  const use = () => count("use_nudge", { daily_limit: DAILY_LIMIT });
+
+  return {
+    read: () => count("use_read", { daily_limit: DAILY_LIMIT, read_limit: DAILY_READS }),
+    use,
+    commit: use,
+  };
 }
 
 // Local mode (no Supabase yet): a best-effort per-IP cap kept in memory.
 const ipUsage = new Map();
 
-function overIpLimit(ip) {
-  const today = new Date().toISOString().slice(0, 10);
-  const entry = ipUsage.get(ip);
-  if (!entry || entry.day !== today) {
-    ipUsage.set(ip, { day: today, count: 1 });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > DAILY_LIMIT;
+function ipAllowance(ip) {
+  const entry = () => {
+    const e = ipUsage.get(ip);
+    if (e?.day === today()) return e;
+    const fresh = { day: today(), count: 0, reads: 0 };
+    ipUsage.set(ip, fresh);
+    return fresh;
+  };
+  return {
+    async read() {
+      const e = entry();
+      e.reads += 1;
+      return e.count < DAILY_LIMIT && e.reads <= DAILY_READS ? null : "limit";
+    },
+    async use() {
+      const e = entry();
+      if (e.count >= DAILY_LIMIT) return "limit";
+      e.count += 1;
+      return null;
+    },
+    async commit() {
+      entry().count += 1;
+      return null;
+    },
+  };
 }
 
 const SUBJECTS = new Set(["universal", "leetcode", "systemdesign", "math", "physics", "chemistry", "biology", "english"]);
@@ -72,13 +113,11 @@ export async function POST(request) {
   const kind = KINDS.has(body.kind) ? body.kind : null;
   if (!kind) return fail("bad_request", 400);
 
-  if (authEnabled) {
-    const problem = await checkAccount();
-    if (problem) return fail(problem, problem === "auth" ? 401 : problem === "limit" ? 429 : 500);
-  } else {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-    if (overIpLimit(ip)) return fail("limit", 429);
-  }
+  const allowance = authEnabled
+    ? await accountAllowance()
+    : ipAllowance(request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local");
+  const problem = allowance.error ?? (kind === "line" ? await allowance.read() : await allowance.use());
+  if (problem) return fail(problem, problem === "auth" ? 401 : problem === "limit" ? 429 : 500);
 
   const system = systemPrompt({
     subject: SUBJECTS.has(body.subject) ? body.subject : "universal",
@@ -100,6 +139,10 @@ export async function POST(request) {
       });
       const comment = text(out.comment);
       if (!comment) return Response.json({ comment: null });
+      // Count it now that there's a comment to show. If the allowance ran
+      // out in the meantime (lines sent at once), this one still goes through;
+      // the cap on lines read keeps that bounded.
+      await allowance.commit();
       // The quote must point at real text, or the underline has nothing to attach to.
       const quote = text(out.quote);
       return Response.json({

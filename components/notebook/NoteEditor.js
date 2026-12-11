@@ -51,13 +51,20 @@ const QUICK_ACTIONS = [
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn }) {
+export default function NoteEditor({ note, onChange, aiAllowed = true, onSignIn, signInFailed = false, onNoticeShown }) {
   const titleRef = useRef(null);
   const [pending, setPending] = useState([]);
   const [busyIds, setBusyIds] = useState(() => new Set());
   const [activeId, setActiveId] = useState(null);
   // { text, signIn? } — a toast; sign-in prompts stay until dismissed.
-  const [notice, setNotice] = useState(null);
+  const [notice, setNotice] = useState(() =>
+    signInFailed ? { text: "Sign-in didn't go through. Try again?", signIn: true } : null
+  );
+
+  // A notice handed in from the notebook is shown once, not on every note.
+  useEffect(() => {
+    if (signInFailed) onNoticeShown?.();
+  }, [signInFailed, onNoticeShown]);
 
   function promptSignIn() {
     setNotice({ text: nudgeMessage("auth"), signIn: true });

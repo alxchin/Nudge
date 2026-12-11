@@ -68,7 +68,8 @@ A few decisions worth calling out:
   `x`, operators and a fixed list of math functions, so nothing it receives can run as code.
 - **The database enforces privacy.** Row-level security in [supabase/schema.sql](supabase/schema.sql)
   means each account can only read and write its own notes, whatever the app code does. The
-  daily allowance is counted by a database function users can't edit.
+  daily allowance is counted by database functions users can't edit. A line only uses a nudge
+  if Nudge comments on it, and a separate cap on lines read keeps quiet lines from being unlimited.
 - **The API key stays on the server.** Gemini is only called from the route handler; the browser
   never sees the key.
 - **It falls back across models.** If one Gemini model is busy or out of quota it tries the next.
@@ -99,7 +100,8 @@ the browser and anyone using the app can use the AI.
 ### Adding accounts (optional)
 
 1. Create a free [Supabase](https://supabase.com) project. In the SQL editor, run
-   [supabase/schema.sql](supabase/schema.sql).
+   [supabase/schema.sql](supabase/schema.sql). It's safe to run again, and you should after
+   pulling changes to it.
 2. Copy the project URL and publishable key into `.env.local`.
 3. Create an OAuth client in Google Cloud (Web application) with Supabase's callback URL
    (`https://<project>.supabase.co/auth/v1/callback`) as an authorized redirect URI.
@@ -126,7 +128,7 @@ lib/
   visuals.js            Validates visuals from the model
   mathExpr.js           Safe formula parser for plots
   noteStore.js          Browser and Supabase note storage
-supabase/schema.sql     Tables, row-level security, usage function
+supabase/schema.sql     Tables, row-level security, usage functions
 ```
 
 ## Scripts

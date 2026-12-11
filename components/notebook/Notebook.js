@@ -14,6 +14,11 @@ export default function Notebook({ initialNotes, store, account }) {
     return { notes: initialNotes, activeId };
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // Google sign-in that didn't complete comes back as /write?signin=failed.
+  const [signInFailed, setSignInFailed] = useState(() => new URLSearchParams(window.location.search).get("signin") === "failed");
+  useEffect(() => {
+    if (signInFailed) window.history.replaceState(null, "", window.location.pathname);
+  }, [signInFailed]);
   const [saveState, setSaveState] = useState("saved");
 
   const active = notes.find((n) => n.id === activeId) ?? notes[0];
@@ -168,6 +173,8 @@ export default function Notebook({ initialNotes, store, account }) {
           onChange={(patch) => updateNote(active.id, patch)}
           aiAllowed={aiAllowed}
           onSignIn={account.signIn}
+          signInFailed={signInFailed && !account.user}
+          onNoticeShown={() => setSignInFailed(false)}
         />
       </main>
     </div>
